@@ -82,7 +82,7 @@ jobs:
       name: Download build artifacts
       with:
         name: java-build-artifacts
-        path: target/
+        path: target/ls
 
     - name: Login to GHCR
       uses: docker/login-action@v3
