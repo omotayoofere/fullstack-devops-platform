@@ -1,0 +1,12 @@
+---
+- hosts: all
+  gather_facts: true
+  become: true
+  roles: 
+    - { role: common, tags: ["common"] }
+
+- hosts: servers
+  gather_facts: true
+  become: true
+  roles: 
+    - { role: docker, tags: ["docker"] }

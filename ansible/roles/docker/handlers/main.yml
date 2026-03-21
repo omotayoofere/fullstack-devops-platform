@@ -1,0 +1,11 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+
+- name: Restart docker
+  systemd:
+    name: docker
+    state: restarted
+    enabled: true
+    daemon_reload: yes

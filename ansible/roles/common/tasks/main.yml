@@ -1,0 +1,16 @@
+---
+- name: Update apt and install apt packages
+  vars:
+    packages:
+    - nano
+    - gpg
+    - curl
+    - apt-transport-https
+    - ca-certificates
+    - gnupg
+    - lsb-release
+  ansible.builtin.apt:
+    name: "{{ packages }}"
+    update_cache: yes
+    cache_valid_time: 3600
+    state: present

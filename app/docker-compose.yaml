@@ -1,0 +1,65 @@
+services:  
+  client:
+    build:
+      context: ./client
+    ports:
+      - "4200:4200"
+    container_name: client
+    restart: always
+    depends_on: 
+      - api
+      - webapi
+    networks:
+      - app-network
+
+  api:
+    build: 
+      context: ./nodeapi
+    ports:
+      - "5000:5000"
+    container_name: api
+    restart: always
+    depends_on: 
+      - emongo
+    networks:
+      - app-network
+
+  webapi:
+    build: 
+      context: ./javaapi
+    ports:
+      - "9000:9000"
+    container_name: webapi
+    restart: always
+    depends_on: 
+      - emongo
+    networks:
+      - app-network
+
+  emongo:
+    image: mongo:4
+    restart: always
+    container_name: emongo
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATBASE=epoc
+    networks:
+      - app-network
+
+  emartfb:
+    image: mysql:5.7
+    restart: always
+    container_name: emartdb
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=emartdbpass
+      - MYSQL_DATBASE=books
+    networks:
+      - app-network
+  
+networks:
+  app-network:
+    driver: bridge
+        
