@@ -94,23 +94,4 @@ module "app_gateway_user_assigned_id" {
   )
 }
 
-# module "lb" {
-#   source = "../modules/lb"
-#   rg_name = data.terraform_remote_state.rg.outputs.rg_name
-#   rg_location = data.terraform_remote_state.rg.outputs.rg_region
-#   vnet_id = module.vnet.vnet_id
-#   backends = {
-#     vm1 = module.vm1.vm_private_ip
-#     vm2 = module.vm2.vm_private_ip
-#   }
-#   lb_backend_port = var.lb_backend_port
-#   lb_frontend_port = var.lb_frontend_port
-#   lb_name = var.lb_name
-#   health_probe_name = var.health_probe_name
-#   public_ip_id = module.lb_public_ip.ip_address_id
-#   address_pool_name = var.address_pool_name
-#   health_probe_port = var.health_probe_port
-# }
-
-
 

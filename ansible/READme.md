@@ -63,17 +63,112 @@ Before using this project, ensure the following tools, access, and permissions a
     ansible_ssh_common_args='-o ProxyJump={{ jump_host }} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
 
     [servers]
-    server1 ansible_host={{ ansible_host }}
+    server1 ansible_host={{ ansible_host_one }}
+    server2 ansible_host={{ ansible_host_two }}
     ```
 * Python installed on target servers.
   * Usually pre-installed on most Linux distributions.
   * Required for Ansible modules to work properly.
-* Optional: [Ansible Vault](https://docs.ansible.com/ansible/latest/user_guide/vault.html) for securing sensitive variables such as:
-  * Jump host IPs
-  * SSH usernames
-  * Private keys
-  * Example usage:
+
+* Secrets Management – Ansible Vault (Development Approach)
+  ---
+
+  [Ansible Vault](https://docs.ansible.com/ansible/latest/user_guide/vault.html) for securing sensitive variables such as:
+    * Jump host IPs
+    * SSH usernames
+    * Private keys
+
+
+  Create ansible vault locally:
     ```bash
-    ansible-vault encrypt vault.yml
-    ansible-playbook playbook.yml --vault-password-file ~/.ansible_vault_pass
+    mkdir -p ~/.ansible
+    echo "your-super-secret-vault-password" > ~/.ansible/vault_pass.txt
+    chmod 600 ~/.ansible/vault_pass.txt
     ```
+    Run the ansible command using a password file:
+    ```bash
+    ansible-playbook -i inventory/inventory.ini playbook.yml --vault-password-file=~/.ansible/vault_pass.txt
+    ```
+  
+  Set the vault secret file as an environment variable:
+    ```bash
+    export ANSIBLE_VAULT_PASSWORD_FILE=~/.ansible/vault_pass.txt
+    ansible-playbook -i inventory/inventory.ini playbook.yml
+    ```
+
+* Secrets Management – Azure Key Vault (Enterprise Approach)
+  ---
+
+  Fetch sensitive variables (such as `ansible_user`, `ansible_ssh_private_key_file`, `jump_host`, and public IPs) **dynamically at runtime** from **Azure Key Vault** instead of storing them in Ansible Vault or plain text files.
+
+  ### How It Works
+
+- Secrets are stored centrally in Azure Key Vault.
+- Ansible uses the `azure_keyvault_secret` lookup plugin to retrieve them during playbook execution.
+- Authentication is performed using **Azure Managed Identity**  or a Service Principal.
+
+  ### Setup
+
+  1. **Create Azure Key Vault**
+    - Provision a Key Vault in your Azure tenant.
+    - Add secrets with clear names, for example:
+      - `ansible_user`
+      - `ansible_ssh_private_key_file`
+      - `jump-host`
+      - `ansible_host_one`
+      - `ansible_host_two`
+
+  2. **Grant Permissions**
+    - Use a **User-Assigned Managed Identity** (preferred) or System-Assigned Managed Identity.
+    - Assign the **Key Vault Secrets User** role (or `get` + `list` permissions) to the identity.
+
+  3. **Install Required Collection**
+
+      ```bash
+      ansible-galaxy collection install azure.azcollection
+
+  4. **Reference Secrets in Inventory**
+
+      ```ini
+      [all:vars]
+      ansible_user="{{ lookup('azure.azcollection.azure_keyvault_secret', 'ansible-user', vault_url='<key-vault-url>') }}"
+
+      ansible_ssh_private_key_file="{{ lookup('azure.azcollection.azure_keyvault_secret', 'ssh-private-key-path', vault_url='<key-vault-url>') }}"
+
+      ansible_ssh_common_args='-o ProxyJump="{{ lookup('azure.azcollection.azure_keyvault_secret', 'jump-host', vault_url='<key-vault-url>') }}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+
+      [servers]
+      server1 ansible_host="{{ lookup('azure.azcollection.azure_keyvault_secret', 'server1-private-ip', vault_url='<key-vault-url>') }}"
+      server2 ansible_host="{{ lookup('azure.azcollection.azure_keyvault_secret', 'server2-public-ip', vault_url='<key-vault-url>') }}"
+      ```
+
+## How to run the playbook
+
+### Available Tags
+
+  * common: Installs base packages (nano, curl, gpg, ca-certificates…)
+  * docker: Installs Docker Engine and required plugins
+
+  
+  Run only the `common` tasks:
+
+  `ansible-playbook -i inventory/inventory.ini playbook.yml --tags common`
+
+  Run only the `docker` tasks:
+
+  `ansible-playbook -i inventory/inventory.ini playbook.yml --tags docker`
+
+### Docker Role
+
+The `docker` role installs the following packages (defined in `roles/docker/defaults/main.yml`):
+
+* docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+It uses the official [Docker GPG key](https://download.docker.com/linux/ubuntu/gpg)
+
+Handlers are configured to automatically restart the Docker service when necessary.
