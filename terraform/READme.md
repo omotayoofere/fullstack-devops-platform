@@ -12,7 +12,8 @@ A Terraform-based Infrastructure as Code (IaC) project for provisioning and mana
 
 This repository contains Terraform configurations and reusable modules used to provision a production-ready Azure infrastructure for hosting a backend application.
 
-The infrastructure includes networking, compute, security, app-gateway, and certificate management components deployed using a modular Terraform architecture.
+The infrastructure includes networking, compute, security, app-gateway, Azure Key Vault, Key Vault Certificates, Storage Accounts (for backend/state or app use),
+Supporting resources (Public IPs, NSGs, Identities, etc.), deployed using a modular Terraform architecture.
 
 The design emphasizes reusability, environment isolation, and infrastructure automation.
 
@@ -61,9 +62,14 @@ terraform/
 │
 │   └── user_assigned_identities  # Managed identities
 │
-├── rg/                       # Bootstrap resource group deployment
+├── rg/     # Bootstrap resource group deployment
 │
-├── storage/                  # Terraform state storage setup
+├── storage/      # Terraform state storage setup
+├── main/         # Core infrastructure (VNet, subnets, base setup)
+├── rg/           # Resource Group stack
+├── akv/          # Azure Key Vault stack
+├── akv_cert/     # Key Vault Certificate stack
+├── app_gateway/  # Application Gateway stack
 │
 └── README.md
 ```
@@ -96,6 +102,52 @@ Before using this project, ensure the following tools, access, and permissions a
 
 ---
 
+### 🧱 Modules
+
+Reusable modules are located in: `modules/`
+
+#### Available Modules
+* rg → Resource Group
+* vnet → Virtual Network
+* subnet → Subnets
+* appGateway → Application Gateway
+* akv → Azure Key Vault
+* akv_cert → Key Vault Certificate
+* akv_access_policy → Key Vault access policies
+* publicIp → Public IP resources
+* secGroup → Network Security Groups (NSG)
+* storage_account → Storage Account
+* storage_container → Storage Containers
+* storage_blob → Blob resources
+* vm → Virtual Machines
+* user_assigned_identities → Managed Identities
+
+Each module follows standard Terraform structure:
+
+* main.tf
+* variables.tf
+* outputs.tf
+
+### 🗂️ Stacks (Layered Deployment)
+
+Instead of deploying everything at once, this project uses independent stacks.
+
+Each stack:
+
+* Has its own state
+* Uses specific modules
+* Can be deployed independently
+
+#### Stacks Overview
+
+  * rg	Creates resource groups
+  * main	Core networking (VNet, subnets, base infra)
+  * akv	Deploys Azure Key Vault
+  * akv_cert	Creates certificates inside Key Vault
+  * app_gateway	Deploys Application Gateway
+  * storage	Storage resources
+
+
 ## 🚀 Usage
 
 This project uses Azure Storage as the Terraform remote backend for state management.
@@ -126,7 +178,9 @@ Next, deploy the storage account and container that will store the Terraform sta
     terraform plan -var-file"terraform.tfvars"
     terraform apply -var-file"terraform.tfvars"
 
-### 3. Main Infrastructure Deployment
+### 3. Core Networking Deployment
+
+Deploy the networking and compute components
 
     cd terraform/main
 
@@ -136,13 +190,52 @@ Next, deploy the storage account and container that will store the Terraform sta
     terraform plan -var-file"terraform.tfvars"
     terraform apply -var-file"terraform.tfvars"
 
-This deployment provisions the full infrastructure including:
+
+### 4. Key Vault
+
+Deploys the key vault
+
+
+    cd terraform/akv
+
+    terraform init
+    terraform fmt
+    terraform validate
+    terraform plan -var-file"terraform.tfvars"
+    terraform apply -var-file"terraform.tfvars"
+
+### 5. Key Vault Certificate
+
+Deploys the key vault certificate
+
+    cd terraform/akv_cert
+
+    terraform init
+    terraform fmt
+    terraform validate
+    terraform plan -var-file"terraform.tfvars"
+    terraform apply -var-file"terraform.tfvars"
+
+### 6. Application Gateway
+
+Deploys application gateway
+
+    cd terraform/app_gateway
+
+    terraform init
+    terraform fmt
+    terraform validate
+    terraform plan -var-file"terraform.tfvars"
+    terraform apply -var-file"terraform.tfvars"
+
+
+---
+Upon deployment, this Terraform project provisions the following Azure resources:
 
 * Virtual Network
 * Subnets
 * Network Security Groups
 * Virtual Machines
-* Load Balancer
 * Application Gateway
 * Azure Key Vault
 * Managed Identities
